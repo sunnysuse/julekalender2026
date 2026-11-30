@@ -1,0 +1,54 @@
+name: Publiser julekalender
+
+on:
+  schedule:
+    # 23:01 UTC = 00:01 norsk tid (vintertid) neste dag.
+    # 30. nov kl. 23:01 UTC publiserer luke 1, 23. des kl. 23:01 UTC publiserer luke 24.
+    - cron: "1 23 30 11 *"
+    - cron: "1 23 1-23 12 *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publiser:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bygg siden med lukene som skal være åpne i dag
+        env:
+          LUKE_NOKKEL: ${{ secrets.LUKE_NOKKEL }}
+        run: |
+          if [ -z "$LUKE_NOKKEL" ]; then echo "Mangler hemmeligheten LUKE_NOKKEL"; exit 1; fi
+          AAR=$(TZ=Europe/Oslo date +%Y)
+          MND=$(TZ=Europe/Oslo date +%-m)
+          DAG=$(TZ=Europe/Oslo date +%-d)
+          if [ "$AAR" -gt 2026 ]; then N=24
+          elif [ "$AAR" -eq 2026 ] && [ "$MND" -eq 12 ]; then N=$(( DAG < 24 ? DAG : 24 ))
+          else N=0; fi
+          mkdir -p _site/luker
+          cp site/index.html _site/index.html
+          for i in $(seq 1 $N); do
+            NN=$(printf %02d $i)
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in "luker/$NN.html.enc" -out "_site/luker/$NN.html" -pass env:LUKE_NOKKEL
+          done
+          echo "Publiserer $N luke(r)"
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
