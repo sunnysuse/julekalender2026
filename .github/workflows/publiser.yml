@@ -2,10 +2,9 @@ name: Publiser julekalender
 
 on:
   schedule:
-    # 23:01 UTC = 00:01 norsk tid (vintertid) neste dag.
-    # 30. nov kl. 23:01 UTC publiserer luke 1, 23. des kl. 23:01 UTC publiserer luke 24.
-    - cron: "1 23 30 11 *"
-    - cron: "1 23 1-23 12 *"
+    # 00:01, 00:21 og 00:41 norsk tid, pluss 02:00 og 06:00 som reserve
+    - cron: "1,21,41 23 * 12 *"
+    - cron: "0 1,5 * 12 *"
   workflow_dispatch: {}
 
 permissions:
