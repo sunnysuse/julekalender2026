@@ -5,6 +5,7 @@ on:
     # 00:01, 00:21 og 00:41 norsk tid, pluss 02:00 og 06:00 som reserve
     - cron: "1,21,41 23 * 12 *"
     - cron: "0 1,5 * 12 *"
+    - cron: "0 8 1 12 *"   # test 1. des kl. 09 norsk tid    
   workflow_dispatch: {}
 
 permissions:
